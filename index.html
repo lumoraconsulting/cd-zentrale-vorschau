@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#F2F2F6">
+<title>Zentrale · Creative Dreams</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2308003B'/%3E%3Cg transform='translate(8 13) scale(0.151)' fill='none' stroke='%23fff' stroke-width='28' stroke-miterlimit='10'%3E%3Cg transform='translate(-58 -52)'%3E%3Cpath d='M237.82,256.51c-16.81,11.91-37.34,18.91-59.51,18.91c-56.91,0-103.05-46.14-103.05-103.05S121.4,69.31,178.31,69.31s103.05,46.14,103.05,103.05'/%3E%3Cpath d='M261.07,106.7c46.28-7.6,89.96,23.76,97.56,70.04s-23.76,89.96-70.04,97.56c-46.28,7.6-89.96-23.76-97.56-70.04'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E">
+<style>
+  body { margin: 0; background: #F2F2F6; color: #1C1A24; font: 15px/1.5 -apple-system, "Segoe UI", system-ui, sans-serif; }
+  .cdz-laden { min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: 24px; box-sizing: border-box; text-align: center; }
+  .cdz-marke { width: 56px; height: 44px; margin: 0 auto 18px; }
+  .cdz-punkt { width: 28px; height: 28px; margin: 0 auto 12px; border-radius: 50%; border: 3px solid #ECE6FE; border-top-color: #8656FB; animation: drehen 0.8s linear infinite; }
+  .cdz-karte { max-width: 360px; padding: 24px; border-radius: 22px; background: #fff; box-shadow: 0 12px 26px -14px rgba(24, 14, 50, 0.28); }
+  .cdz-karte strong { display: block; font-size: 16px; margin-bottom: 6px; }
+  .cdz-karte p, .cdz-laden p { margin: 0; color: #6B6777; }
+  @keyframes drehen { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+<div class="cdz-laden" id="cdz-laden"><div><svg class="cdz-marke" viewBox="58 52 318 242" aria-hidden="true"><defs><linearGradient id="cdz-verlauf" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#B9A2FF"/><stop offset="1" stop-color="#6A3FE8"/></linearGradient></defs><g fill="none" stroke="url(#cdz-verlauf)" stroke-width="30" stroke-miterlimit="10"><path d="M237.82,256.51c-16.81,11.91-37.34,18.91-59.51,18.91c-56.91,0-103.05-46.14-103.05-103.05S121.4,69.31,178.31,69.31s103.05,46.14,103.05,103.05"/><path d="M261.07,106.7c46.28-7.6,89.96,23.76,97.56,70.04s-23.76,89.96-70.04,97.56c-46.28,7.6-89.96-23.76-97.56-70.04"/></g></svg><div class="cdz-punkt"></div><p>Die Zentrale wird geladen …</p></div></div>
+<script type="module">
+// Lädt die verschlüsselte Zentrale. Der Schlüssel kommt einmal über den Link (#k=…) und bleibt danach im Browser,
+// damit Neuladen und der Rollenwechsel ohne Link funktionieren.
+const SPEICHER = "cd-zentrale-vorschau-schluessel";
+const box = document.getElementById("cdz-laden");
+const marke = box.querySelector("svg").outerHTML;
+const hinweis = (titel, text) => { box.innerHTML = `<div class="cdz-karte">${marke}<strong>${titel}</strong><p>${text}</p></div>`; };
+const bytes = (s) => {
+  const b64 = s.replace(/-/g, "+").replace(/_/g, "/");
+  return Uint8Array.from(atob(b64 + "=".repeat((4 - (b64.length % 4)) % 4)), (z) => z.charCodeAt(0));
+};
+
+// Link mit Schlüssel auch dann übernehmen, wenn er in einen schon offenen Tab eingefügt wird (dort lädt der Browser
+// bei geänderter Raute nicht neu)
+const neuerSchluessel = () => new URLSearchParams(location.hash.slice(1)).get("k");
+addEventListener("hashchange", () => {
+  const k = neuerSchluessel();
+  if (!k) return;
+  localStorage.setItem(SPEICHER, k);
+  history.replaceState(null, "", `${location.pathname}${location.search}#/`);
+  location.reload();
+});
+
+const ausLink = neuerSchluessel();
+if (ausLink) {
+  localStorage.setItem(SPEICHER, ausLink);
+  history.replaceState(null, "", `${location.pathname}${location.search}#/`);
+}
+const roh = ausLink || localStorage.getItem(SPEICHER);
+
+if (!roh || !window.crypto?.subtle) {
+  hinweis("Link unvollständig", "Bitte den vollständigen Link öffnen, der verschickt wurde.");
+} else {
+  try {
+    const schluessel = await crypto.subtle.importKey("raw", bytes(roh), "AES-GCM", false, ["decrypt"]);
+    const antwort = await fetch("d/paket.bin?v=000982b19b3d", { cache: "no-cache" });
+    if (!antwort.ok) throw new Error(`Paket nicht geladen (${antwort.status})`);
+    const puffer = await antwort.arrayBuffer();
+    let klar;
+    try {
+      klar = await crypto.subtle.decrypt({ name: "AES-GCM", iv: puffer.slice(0, 12) }, schluessel, puffer.slice(12));
+    } catch {
+      localStorage.removeItem(SPEICHER);
+      hinweis("Link nicht mehr gültig", "Bitte nach dem aktuellen Link fragen.");
+      klar = null;
+    }
+    if (klar) {
+      const paket = JSON.parse(new TextDecoder().decode(klar));
+      // Bilder und Schriften aus dem Paket: Pfade wie "bilder/3d/kaffee.webp" zeigen auf lokale Blob-Adressen.
+      // Feste Pfade werden im Text ersetzt, zur Laufzeit gebaute holt die Zentrale über CD_DATEIEN, der Rest wird beim Einfügen getauscht.
+      const urls = Object.fromEntries(Object.entries(paket.dateien).map(([pfad, [typ, b64]]) => [pfad, URL.createObjectURL(new Blob([bytes(b64)], { type: typ }))]));
+      window.CD_DATEIEN = urls;
+      const ersetzen = (text) => text.replace(/\b(?:bilder|schrift)\/[\w./-]+?\.(?:png|svg|webp|woff2)\b/g, (pfad) => urls[pfad] || pfad);
+      const tauschen = (img) => { const s = img.getAttribute("src"); if (s && urls[s]) img.src = urls[s]; };
+      new MutationObserver((liste) => {
+        for (const m of liste) {
+          if (m.type === "attributes") { tauschen(m.target); continue; }
+          m.addedNodes.forEach((n) => { if (n.nodeType !== 1) return; if (n.tagName === "IMG") tauschen(n); n.querySelectorAll?.("img").forEach(tauschen); });
+        }
+      }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["src"] });
+      const stil = document.createElement("style");
+      stil.textContent = ersetzen(paket.css);
+      document.head.append(stil);
+      document.body.innerHTML = ersetzen(paket.body);
+      for (const quelle of paket.js) {
+        const s = document.createElement("script");
+        s.textContent = ersetzen(quelle);
+        document.body.append(s);
+      }
+    }
+  } catch (fehler) {
+    console.error(fehler);
+    hinweis("Das hat nicht geklappt", "Bitte die Seite neu laden.");
+  }
+}
+</script>
+</body>
+</html>
