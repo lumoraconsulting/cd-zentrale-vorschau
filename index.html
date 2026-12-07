@@ -34,21 +34,22 @@ const bytes = (s) => {
 };
 
 // Link mit Schlüssel auch dann übernehmen, wenn er in einen schon offenen Tab eingefügt wird (dort lädt der Browser
-// bei geänderter Raute nicht neu)
-const neuerSchluessel = () => new URLSearchParams(location.hash.slice(1)).get("k");
-addEventListener("hashchange", () => {
-  const k = neuerSchluessel();
-  if (!k) return;
+// bei geänderter Raute nicht neu). Optional führt r=/pfad direkt auf eine Seite: #k=…&r=/kunden/pls/audit
+const ausRaute = () => new URLSearchParams(location.hash.slice(1));
+const ziel = () => { const r = ausRaute().get("r"); return r?.startsWith("/") ? r : "/"; };
+const uebernehmen = (k) => {
   localStorage.setItem(SPEICHER, k);
-  history.replaceState(null, "", `${location.pathname}${location.search}#/`);
+  history.replaceState(null, "", `${location.pathname}${location.search}#${ziel()}`);
+};
+addEventListener("hashchange", () => {
+  const k = ausRaute().get("k");
+  if (!k) return;
+  uebernehmen(k);
   location.reload();
 });
 
-const ausLink = neuerSchluessel();
-if (ausLink) {
-  localStorage.setItem(SPEICHER, ausLink);
-  history.replaceState(null, "", `${location.pathname}${location.search}#/`);
-}
+const ausLink = ausRaute().get("k");
+if (ausLink) uebernehmen(ausLink);
 const roh = ausLink || localStorage.getItem(SPEICHER);
 
 if (!roh || !window.crypto?.subtle) {
@@ -56,7 +57,7 @@ if (!roh || !window.crypto?.subtle) {
 } else {
   try {
     const schluessel = await crypto.subtle.importKey("raw", bytes(roh), "AES-GCM", false, ["decrypt"]);
-    const antwort = await fetch("d/paket.bin?v=46ed6c766976", { cache: "no-cache" });
+    const antwort = await fetch("d/paket.bin?v=dc1862166a97", { cache: "no-cache" });
     if (!antwort.ok) throw new Error(`Paket nicht geladen (${antwort.status})`);
     const puffer = await antwort.arrayBuffer();
     let klar;
