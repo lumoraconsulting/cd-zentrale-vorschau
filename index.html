@@ -57,7 +57,7 @@ if (!roh || !window.crypto?.subtle) {
 } else {
   try {
     const schluessel = await crypto.subtle.importKey("raw", bytes(roh), "AES-GCM", false, ["decrypt"]);
-    const antwort = await fetch("d/paket.bin?v=a8fca88563d5", { cache: "no-cache" });
+    const antwort = await fetch("d/paket.bin?v=21e9bb7d8b06", { cache: "no-cache" });
     if (!antwort.ok) throw new Error(`Paket nicht geladen (${antwort.status})`);
     const puffer = await antwort.arrayBuffer();
     let klar;
@@ -82,6 +82,8 @@ if (!roh || !window.crypto?.subtle) {
           m.addedNodes.forEach((n) => { if (n.nodeType !== 1) return; if (n.tagName === "IMG") tauschen(n); n.querySelectorAll?.("img").forEach(tauschen); });
         }
       }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["src"] });
+      // Im Link unter /rundgang/ startet die Zentrale mit dem geführten Rundgang (kern/rundgang.js)
+      window.CD_RUNDGANG = false;
       const stil = document.createElement("style");
       stil.textContent = ersetzen(paket.css);
       document.head.append(stil);
