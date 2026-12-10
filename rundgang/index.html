@@ -57,7 +57,7 @@ if (!roh || !window.crypto?.subtle) {
 } else {
   try {
     const schluessel = await crypto.subtle.importKey("raw", bytes(roh), "AES-GCM", false, ["decrypt"]);
-    const antwort = await fetch("../d/paket.bin?v=1adf14ae52ab", { cache: "no-cache" });
+    const antwort = await fetch("../d/paket.bin?v=736fbe9efb68", { cache: "no-cache" });
     if (!antwort.ok) throw new Error(`Paket nicht geladen (${antwort.status})`);
     const puffer = await antwort.arrayBuffer();
     let klar;
