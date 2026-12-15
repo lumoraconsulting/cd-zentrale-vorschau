@@ -57,7 +57,7 @@ if (!roh || !window.crypto?.subtle) {
 } else {
   try {
     const schluessel = await crypto.subtle.importKey("raw", bytes(roh), "AES-GCM", false, ["decrypt"]);
-    const antwort = await fetch("../d/paket.bin?v=736fbe9efb68", { cache: "no-cache" });
+    const antwort = await fetch("../d/paket.bin?v=924ae8d062bc", { cache: "no-cache" });
     if (!antwort.ok) throw new Error(`Paket nicht geladen (${antwort.status})`);
     const puffer = await antwort.arrayBuffer();
     let klar;
@@ -70,7 +70,7 @@ if (!roh || !window.crypto?.subtle) {
     }
     if (klar) {
       const paket = JSON.parse(new TextDecoder().decode(klar));
-      // Bilder und Schriften aus dem Paket: Pfade wie "bilder/3d/kaffee.webp" zeigen auf lokale Blob-Adressen.
+      // Bilder und Schriften aus dem Paket: Pfade wie "bilder/personen/hw.webp" zeigen auf lokale Blob-Adressen.
       // Feste Pfade werden im Text ersetzt, zur Laufzeit gebaute holt die Zentrale über CD_DATEIEN, der Rest wird beim Einfügen getauscht.
       const urls = Object.fromEntries(Object.entries(paket.dateien).map(([pfad, [typ, b64]]) => [pfad, URL.createObjectURL(new Blob([bytes(b64)], { type: typ }))]));
       window.CD_DATEIEN = urls;
